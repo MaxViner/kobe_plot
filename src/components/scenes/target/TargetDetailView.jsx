@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Radar, Plus, Minus } from 'lucide-react';
 import { RangeField } from '../../ui/rangeField/RangeField.jsx';
 import { SectionHeader } from '../../ui/sectionheader/SectionHeader.jsx';
-import { useClusterResultsStore } from '../../../stores/useClusterResultsStore.js';
 import { useTargetShots } from './hooks/useTargetShots.js';
 import { useTargetRadarScale } from './hooks/useTargetRadarScale.js';
 import { useTargetMetrics } from './hooks/useTargetMetrics.js';
@@ -33,29 +32,24 @@ export function TargetDetailView({
   minClusterCount,
   maxClusterCount,
   clusteringAlgorithm,
-  clusteringOptions = {},
+  clusterResult = null,
+  clusterByShotId = new Map(),
+  excludedShotIds = [],
   hoveredShotId,
   onClusterCountChange,
   targetRadius = 50,
   onHoverShot,
   onLeaveShot,
-  maxClusterSize = 24,
+  onToggleShot,
 }) {
   const shots = useTargetShots(dataset, targetId);
 
-  const clusterResult = useClusterResultsStore(
-    (state) =>
-      state.resultsByTargetId.get(targetId),
-  );
-
-  const clusterByShotId = useClusterResultsStore(
-    (state) =>
-      state.clusterByShotIdByTargetId.get(
-        targetId,
-      ) ?? new Map(),
-  );
-
   const [zoom, setZoom] = useState(1);
+
+  const excludedShotIdSet = useMemo(
+    () => new Set(excludedShotIds),
+    [excludedShotIds],
+  );
 
   const handleZoomIn = () => {
     setZoom((previousZoom) =>
@@ -94,7 +88,11 @@ export function TargetDetailView({
     toScreen,
   } = useTargetRadarScale(shots);
 
-  const metrics = useTargetMetrics(shots, result);
+  const metrics = useTargetMetrics(
+    shots,
+    result,
+    excludedShotIdSet,
+  );
 
   const hoveredShot = useMemo(
     () =>
@@ -269,10 +267,14 @@ export function TargetDetailView({
                 clusterByShotId={
                   clusterByShotId
                 }
+                excludedShotIds={
+                  excludedShotIdSet
+                }
                 hoveredShotId={hoveredShotId}
                 toScreen={toScreen}
                 onHoverShot={onHoverShot}
                 onLeaveShot={onLeaveShot}
+                onToggleShot={onToggleShot}
               />
 
               <HoveredShotLayer
@@ -283,6 +285,12 @@ export function TargetDetailView({
                 isVisible={Boolean(
                   hoveredShot,
                 )}
+                isExcluded={
+                  Boolean(activeShot) &&
+                  excludedShotIdSet.has(
+                    activeShot.id,
+                  )
+                }
               />
 
               <circle
@@ -293,6 +301,12 @@ export function TargetDetailView({
               />
             </g>
           </svg>
+
+          <p className={styles.radarHint}>
+            Клик по точке — исключить или вернуть в
+            расчёт · то же доступно кнопкой с глазом в
+            таблице
+          </p>
 
           <div className={styles.zoomControls}>
             <button

@@ -19,9 +19,11 @@ export function TargetMetricsPanel({
   clusters,
   clusterResult,
 }) {
-  const safeClusters = Array.isArray(clusters)
-    ? clusters
-    : [];
+  const safeClusters = (
+    Array.isArray(clusters) ? clusters : []
+  ).filter(
+    (cluster) => Number(cluster?.memberCount) > 0,
+  );
 
   return (
     <aside
@@ -44,9 +46,19 @@ export function TargetMetricsPanel({
         {metrics && (
           <dl>
             <MetricRow
-              label="Всего точек"
-              value={metrics.shotCount}
+              label="Точек в расчёте"
+              value={`${metrics.shotCount} из ${
+                metrics.totalShotCount ??
+                metrics.shotCount
+              }`}
             />
+
+            {metrics.excludedCount > 0 && (
+              <MetricRow
+                label="Исключено"
+                value={metrics.excludedCount}
+              />
+            )}
 
             <MetricRow
               label="Количество кластеров"
@@ -189,19 +201,28 @@ export function TargetMetricsPanel({
           )}
         </div>
 
-        <p
-          className={styles.clusterMeta}
-        >
-          Итераций K-Means:{' '}
-          {clusterResult?.iterations ?? 0} ·
-          инерция:{' '}
-          {Number.isFinite(
-            clusterResult?.inertia,
-          )
-            ? clusterResult.inertia.toFixed(
-                5,
+        <p className={styles.clusterMeta}>
+          {clusterResult?.algorithmLabel ?? 'Алгоритм'}{' '}
+          · итераций:{' '}
+          {clusterResult?.iterations ?? 0}
+          {clusterResult?.algorithmId ===
+            'dbscan' ? (
+            <>
+              {' '}
+              · шум:{' '}
+              {clusterResult?.noiseCount ?? 0}
+            </>
+          ) : (
+            <>
+              {' '}
+              · инерция:{' '}
+              {Number.isFinite(
+                clusterResult?.inertia,
               )
-            : '—'}
+                ? clusterResult.inertia.toFixed(5)
+                : '—'}
+            </>
+          )}
         </p>
       </div>
     </aside>

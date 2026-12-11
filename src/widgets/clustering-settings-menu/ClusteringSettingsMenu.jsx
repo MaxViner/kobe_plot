@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Boxes } from 'lucide-react';
 import { RangeField } from '../../components/ui/rangeField/RangeField';
+import { DEFAULT_CLUSTERING_SETTINGS } from '../../stores/useClusteringSettingsStore.js';
+import {
+  selectTotalExcludedCount,
+  useExcludedShotsStore,
+} from '../../stores/useExcludedShotsStore.js';
 import styles from './ClusteringSettingsMenu.module.scss';
-
-const DEFAULT_SETTINGS = {
-  clusteringAlgorithm: 'capacity-kmeans',
-  maxClusterSize: 24,
-  dbscanEpsilon: 20,
-  dbscanMinSamples: 3,
-};
 
 const ALGORITHMS = [
   {
@@ -35,6 +33,13 @@ export function ClusteringSettingsMenu({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
+
+  const excludedCount = useExcludedShotsStore(
+    selectTotalExcludedCount,
+  );
+  const clearAllExclusions = useExcludedShotsStore(
+    (state) => state.clearAll,
+  );
 
   useEffect(() => {
     if (!isOpen) {
@@ -133,23 +138,26 @@ export function ClusteringSettingsMenu({
             </select>
           </label>
 
-          {!isDbscan && (
-            <RangeField
-              label="Максимум точек в кластере"
-              displayValue={`${settings.maxClusterSize}`}
-              min={2}
-              max={100}
-              step={1}
-              value={settings.maxClusterSize}
-              onChange={(event) =>
-                onChange({
-                  maxClusterSize: Number(
-                    event.target.value,
-                  ),
-                })
-              }
-            />
-          )}
+          <RangeField
+            label="Максимум точек в кластере"
+            displayValue={`${settings.maxClusterSize}`}
+            min={2}
+            max={24}
+            step={1}
+            value={settings.maxClusterSize}
+            onChange={(event) =>
+              onChange({
+                maxClusterSize: Number(
+                  event.target.value,
+                ),
+              })
+            }
+          />
+
+          <p className={styles.hint}>
+            Лимит действует для всех алгоритмов; превышающие
+            кластеры автоматически делятся.
+          </p>
 
           {isDbscan && (
             <>
@@ -190,9 +198,23 @@ export function ClusteringSettingsMenu({
           <button
             type="button"
             className={styles.resetButton}
-            onClick={() => onChange(DEFAULT_SETTINGS)}
+            onClick={() =>
+              onChange(DEFAULT_CLUSTERING_SETTINGS)
+            }
           >
-            Сбросить
+            Сбросить настройки
+          </button>
+
+          <button
+            type="button"
+            className={styles.resetButton}
+            disabled={excludedCount === 0}
+            onClick={clearAllExclusions}
+          >
+            Сбросить исключения
+            {excludedCount > 0
+              ? ` (${excludedCount})`
+              : ''}
           </button>
         </div>
       )}

@@ -22,24 +22,58 @@ const calculateStdDev = (values, meanValue) => {
   return Math.sqrt(variance);
 };
 
-export function useTargetMetrics(shots, clusterResult) {
+export function useTargetMetrics(
+  shots,
+  clusterResult,
+  excludedShotIds,
+) {
   return useMemo(() => {
     const safeShots = shots ?? [];
 
-    const xValues = safeShots
-      .map((shot) => shot?.xLocal)
-      .filter((value) => typeof value === 'number');
+    const excludedSet =
+      excludedShotIds instanceof Set
+        ? excludedShotIds
+        : new Set(excludedShotIds ?? []);
 
-    const zValues = safeShots
+    const includedShots = safeShots.filter(
+      (shot) => !excludedSet.has(shot?.id),
+    );
+
+    const xValues = includedShots
+      .map((shot) => shot?.xLocal)
+      .filter(
+        (value) =>
+          typeof value === 'number' &&
+          Number.isFinite(value),
+      );
+
+    const zValues = includedShots
       .map((shot) => shot?.zLocal)
-      .filter((value) => typeof value === 'number');
+      .filter(
+        (value) =>
+          typeof value === 'number' &&
+          Number.isFinite(value),
+      );
 
     const meanX = calculateMean(xValues);
     const meanZ = calculateMean(zValues);
 
+    const activeClusterCount = (
+      Array.isArray(clusterResult?.clusters)
+        ? clusterResult.clusters
+        : []
+    ).filter(
+      (cluster) => Number(cluster?.memberCount) > 0,
+    ).length;
+
     return {
-      shotCount: safeShots.length,
-      clusterCount: clusterResult?.k ?? 0,
+      shotCount: includedShots.length,
+      totalShotCount: safeShots.length,
+      excludedCount: Math.max(
+        0,
+        safeShots.length - includedShots.length,
+      ),
+      clusterCount: activeClusterCount,
 
       meanX,
       meanZ,
@@ -47,5 +81,5 @@ export function useTargetMetrics(shots, clusterResult) {
       stdDevX: calculateStdDev(xValues, meanX),
       stdDevZ: calculateStdDev(zValues, meanZ),
     };
-  }, [shots, clusterResult]);
+  }, [shots, clusterResult, excludedShotIds]);
 }

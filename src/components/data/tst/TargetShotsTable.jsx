@@ -14,9 +14,13 @@ export function TargetShotsTable({
   targetIds,
   clusters = [],
   clusterByShotId = new Map(),
+  excludedShotIds = [],
+  includedShotCount,
   hoveredShotId,
   onHoverShot,
   onLeaveShot,
+  onToggleShot,
+  onClearTarget,
   onSelectTarget,
   onBack,
 }) {
@@ -33,36 +37,137 @@ export function TargetShotsTable({
     targetId,
   });
 
+  const excludedShotIdSet = useMemo(
+    () => new Set(excludedShotIds),
+    [excludedShotIds],
+  );
+
+  const includedShots = useMemo(
+    () =>
+      formattedShots.filter(
+        (shot) => !excludedShotIdSet.has(shot.id),
+      ),
+    [formattedShots, excludedShotIdSet],
+  );
+
+  const excludedShots = useMemo(
+    () =>
+      formattedShots.filter((shot) =>
+        excludedShotIdSet.has(shot.id),
+      ),
+    [formattedShots, excludedShotIdSet],
+  );
+
+  const effectiveIncludedCount =
+    includedShotCount ?? includedShots.length;
+
   const clusteredGroups = useMemo(() => {
+    const groups = [];
+
     if (clusters.length === 0) {
-      return [
-        {
-          clusterIndex: 0,
-          title: 'Все выстрелы',
-          color: '#38bdf8',
-          shots: formattedShots,
-        },
-      ];
+      if (includedShots.length > 0) {
+        const hasAssignedCluster = includedShots.some(
+          (shot) => {
+            const clusterIndex = clusterByShotId.get(
+              shot.id,
+            );
+
+            return (
+              Number.isInteger(clusterIndex) &&
+              clusterIndex >= 0
+            );
+          },
+        );
+
+        groups.push({
+          id: 'single',
+          title: hasAssignedCluster
+            ? 'Все выстрелы'
+            : 'Вне кластеров',
+          color: hasAssignedCluster
+            ? '#38bdf8'
+            : '#64748b',
+          shots: includedShots,
+          isExcludedGroup: false,
+        });
+      }
+    } else {
+      clusters
+        .map((cluster, clusterIndex) => ({
+          cluster,
+          clusterIndex,
+        }))
+        .filter(
+          ({ cluster }) =>
+            Number(cluster?.memberCount) > 0,
+        )
+        .forEach(
+          (
+            { clusterIndex: labelIndex },
+            displayIndex,
+          ) => {
+            const clusterShots = includedShots.filter(
+              (shot) =>
+                clusterByShotId.get(shot.id) ===
+                labelIndex,
+            );
+
+            if (clusterShots.length === 0) {
+              return;
+            }
+
+            groups.push({
+              id: `cluster-${labelIndex}`,
+              title: `Кластер ${displayIndex + 1}`,
+              color: clusterColor(displayIndex),
+              shots: clusterShots,
+              isExcludedGroup: false,
+            });
+          },
+        );
+
+      // Шум DBSCAN и точки без метки не должны молча
+      // исчезать из инспектора. Исключённые точки сюда
+      // не попадают: у них отдельное состояние null.
+      const noiseShots = includedShots.filter((shot) => {
+        const clusterIndex = clusterByShotId.get(
+          shot.id,
+        );
+
+        return (
+          clusterIndex === undefined ||
+          clusterIndex === -1 ||
+          !Number.isInteger(clusterIndex)
+        );
+      });
+
+      if (noiseShots.length > 0) {
+        groups.push({
+          id: 'noise',
+          title: 'Вне кластеров',
+          color: '#64748b',
+          shots: noiseShots,
+          isExcludedGroup: false,
+        });
+      }
     }
 
-    return clusters.map((cluster, clusterIndex) => {
-      const clusterShots = formattedShots.filter(
-        (shot) =>
-          (clusterByShotId.get(shot.id) ?? 0) ===
-          clusterIndex,
-      );
+    if (excludedShots.length > 0) {
+      groups.push({
+        id: 'excluded',
+        title: 'Вне расчёта',
+        color: '#64748b',
+        shots: excludedShots,
+        isExcludedGroup: true,
+      });
+    }
 
-      return {
-        clusterIndex,
-        title: `Кластер ${clusterIndex + 1}`,
-        color: clusterColor(clusterIndex),
-        shots: clusterShots,
-      };
-    });
+    return groups;
   }, [
     clusters,
     clusterByShotId,
-    formattedShots,
+    includedShots,
+    excludedShots,
   ]);
 
   return (
@@ -81,13 +186,22 @@ export function TargetShotsTable({
 
       <TargetTableHeader
         targetId={targetId}
-        shotCount={shots.length}
+        shotCount={formattedShots.length}
+        includedCount={effectiveIncludedCount}
+        excludedCount={excludedShots.length}
+        onRestoreAll={onClearTarget}
       />
+
+      {clusteredGroups.length === 0 && (
+        <p className={styles.empty}>
+          Нет точек для отображения.
+        </p>
+      )}
 
       <div className={styles.tableScroll}>
         {clusteredGroups.map((group) => (
           <section
-            key={group.clusterIndex}
+            key={group.id}
             className={styles.clusterTableSection}
           >
             <header
@@ -100,9 +214,7 @@ export function TargetShotsTable({
                 }}
               />
 
-              <span>
-                {group.title}
-              </span>
+              <span>{group.title}</span>
 
               <span
                 className={
@@ -113,39 +225,23 @@ export function TargetShotsTable({
               </span>
             </header>
 
-            <table
-              className={styles.table}
-            >
+            <table className={styles.table}>
               <caption
-                className={
-                  styles.tableCaption
-                }
+                className={styles.tableCaption}
               >
-                Полярные и декартовы координаты
-                выстрелов кластера
+                {group.isExcludedGroup
+                  ? 'Точки, исключённые из расчёта; их можно вернуть кнопкой с глазом'
+                  : 'Полярные и декартовы координаты выстрелов кластера'}
               </caption>
 
               <thead>
                 <tr>
-                  <th scope="col">
-                    № в кластере
-                  </th>
-
-                  <th scope="col">
-                    Азимут
-                  </th>
-
-                  <th scope="col">
-                    Дальность
-                  </th>
-
-                  <th scope="col">
-                    X
-                  </th>
-
-                  <th scope="col">
-                    Z
-                  </th>
+                  <th scope="col">№ в группе</th>
+                  <th scope="col">Азимут</th>
+                  <th scope="col">Дальность</th>
+                  <th scope="col">X</th>
+                  <th scope="col">Z</th>
+                  <th scope="col">Учёт</th>
                 </tr>
               </thead>
 
@@ -161,17 +257,17 @@ export function TargetShotsTable({
                       isHovered={
                         shot.id === hoveredShotId
                       }
+                      isExcluded={group.isExcludedGroup}
                       onHoverShot={onHoverShot}
                       onLeaveShot={onLeaveShot}
+                      onToggleShot={onToggleShot}
                     />
                   ),
                 )}
               </tbody>
 
               <TargetTableFooter
-                shotCount={
-                  group.shots.length
-                }
+                shotCount={group.shots.length}
               />
             </table>
           </section>

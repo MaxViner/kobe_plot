@@ -1,0 +1,90 @@
+@use '../../../styles/variables' as *;
+
+.icon {
+  color: $color-accent;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  dt {
+    color: $color-text-faint;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  dd {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.file {
+  margin: 10px 0 0;
+  color: $color-text-faint;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  color: #4ade80;
+  font-size: 11px;
+}
+
+.issues {
+  margin-top: 10px;
+  color: $color-warning;
+  font-size: 11px;
+}
+
+.issueSummary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+
+.issueList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 8px 8px 8px 20px;
+  border: 1px solid rgba($color-warning, 0.25);
+  border-radius: $radius-sm;
+  background: rgba($color-warning, 0.07);
+  color: $color-text-muted;
+  line-height: 1.4;
+}
+
+.issueMore {
+  color: $color-text-faint;
+  list-style: none;
+}

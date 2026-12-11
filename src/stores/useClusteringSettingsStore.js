@@ -1,6 +1,10 @@
 import { create } from 'zustand';
+import {
+  createJSONStorage,
+  persist,
+} from 'zustand/middleware';
 
-const DEFAULT_CLUSTERING_SETTINGS = {
+export const DEFAULT_CLUSTERING_SETTINGS = {
   clusteringAlgorithm: 'capacity-kmeans',
   maxClusterSize: 24,
   dbscanEpsilon: 20,
@@ -8,16 +12,32 @@ const DEFAULT_CLUSTERING_SETTINGS = {
 };
 
 export const useClusteringSettingsStore = create(
-  (set) => ({
-    ...DEFAULT_CLUSTERING_SETTINGS,
+  persist(
+    (set) => ({
+      ...DEFAULT_CLUSTERING_SETTINGS,
 
-    updateClusteringSettings: (nextSettings) =>
-      set((state) => ({
-        ...state,
-        ...nextSettings,
-      })),
+      updateClusteringSettings: (nextSettings) =>
+        set((state) => ({
+          ...state,
+          ...nextSettings,
+        })),
 
-    resetClusteringSettings: () =>
-      set({ ...DEFAULT_CLUSTERING_SETTINGS }),
-  }),
+      resetClusteringSettings: () =>
+        set({ ...DEFAULT_CLUSTERING_SETTINGS }),
+    }),
+    {
+      name: 'kobe-clustering-settings',
+      storage: createJSONStorage(
+        () => localStorage,
+      ),
+      skipHydration: true,
+      partialize: (state) => ({
+        clusteringAlgorithm:
+          state.clusteringAlgorithm,
+        maxClusterSize: state.maxClusterSize,
+        dbscanEpsilon: state.dbscanEpsilon,
+        dbscanMinSamples: state.dbscanMinSamples,
+      }),
+    },
+  ),
 );

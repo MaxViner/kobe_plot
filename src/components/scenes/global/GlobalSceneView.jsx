@@ -19,6 +19,8 @@ export function GlobalSceneView({
   onSelectTarget,
   gridSettings,
   sceneBounds,
+  clusterByShotIdByTargetId,
+  excludedCount = 0,
 }) {
   const { svgRef, zoomGroupRef, zoomByFactor, resetView, focusPoint } =
     useSceneZoom();
@@ -29,9 +31,15 @@ export function GlobalSceneView({
   const effectiveGridSettings = {
     dx: gridSettings?.dx ?? 200,
     dy: gridSettings?.dy ?? 500,
-    targetRadius: gridSettings?.targetRadius ?? 0.35,
+    targetRadius: gridSettings?.targetRadius ?? 50,
+    shotRadius: gridSettings?.shotRadius ?? 6,
     approachCourse: gridSettings?.approachCourse ?? 270,
   };
+
+  const shotRadius = Math.max(
+    2,
+    Number(effectiveGridSettings.shotRadius) || 6,
+  );
 
   const fitTransform = useSceneFit(sceneBounds);
 
@@ -58,7 +66,14 @@ export function GlobalSceneView({
       <SectionHeader
         icon={<Crosshair size={16} className={styles.headerIcon} />}
         title="Пространственная панорама"
-        meta={`${dataset.shots.length} точек · ${targets.length} мишеней`}
+        meta={`${dataset.shots.length} точек · ${
+          targets.filter((target) => !target.isEmpty)
+            .length
+        } мишеней${
+          excludedCount > 0
+            ? ` · исключено ${excludedCount}`
+            : ''
+        }`}
         action={
           <SceneControls
             onZoomIn={() => zoomByFactor(1.35)}
@@ -91,6 +106,10 @@ export function GlobalSceneView({
                   key={target.targetId}
                   target={target}
                   targetRadius={targetRadius}
+                  shotRadius={shotRadius}
+                  clusterByShotId={clusterByShotIdByTargetId?.get(
+                    target.targetId,
+                  )}
                   isSelected={target.targetId === selectedTargetId}
                   isHovered={
                     target.targetId === hoveredTargetId ||
@@ -108,8 +127,8 @@ export function GlobalSceneView({
       </div>
 
       <footer className={styles.hint}>
-        Колесо — приближение к курсору · перетаскивание — панорама · двойной
-        клик по мишени — фокус
+        Колесо — приближение · перетаскивание — панорама · двойной
+        клик — фокус · 1/2/3 — режимы · ←/→ — мишени
       </footer>
     </section>
   );

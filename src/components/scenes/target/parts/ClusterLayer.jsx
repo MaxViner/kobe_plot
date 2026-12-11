@@ -22,9 +22,11 @@ export function ClusterLayer({
   toScreen,
   rangeToScreenScale = 1,
 }) {
-  const safeClusters = Array.isArray(clusters)
-    ? clusters
-    : [];
+  const safeClusters = (
+    Array.isArray(clusters) ? clusters : []
+  ).filter(
+    (cluster) => Number(cluster?.memberCount) > 0,
+  );
 
   const safeScale = Number.isFinite(
     rangeToScreenScale,

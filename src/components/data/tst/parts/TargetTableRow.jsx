@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react';
 import styles from '../TargetShotsTable.module.scss';
 
 const formatAzimuth = (value) => {
@@ -31,8 +32,10 @@ const formatCoordinate = (value) => {
 export function TargetTableRow({
   shot,
   isHovered,
+  isExcluded = false,
   onHoverShot,
   onLeaveShot,
+  onToggleShot,
 }) {
   const number =
     shot.number ??
@@ -70,6 +73,7 @@ export function TargetTableRow({
       className={[
         styles.row,
         isHovered ? styles.rowHovered : '',
+        isExcluded ? styles.rowExcluded : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -81,6 +85,37 @@ export function TargetTableRow({
       <td>{formatCoordinate(rangeValue)}</td>
       <td>{formatCoordinate(xValue)}</td>
       <td>{formatCoordinate(zValue)}</td>
+      <td className={styles.excludeCell}>
+        <button
+          type="button"
+          className={[
+            styles.excludeButton,
+            isExcluded
+              ? styles.excludeButtonActive
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          aria-pressed={isExcluded}
+          aria-label={
+            isExcluded
+              ? 'Вернуть точку в расчёт'
+              : 'Исключить точку из расчёта'
+          }
+          title={
+            isExcluded
+              ? 'Вернуть точку в расчёт'
+              : 'Исключить точку из расчёта'
+          }
+          onClick={() => onToggleShot?.(shot.id)}
+        >
+          {isExcluded ? (
+            <Eye size={14} />
+          ) : (
+            <EyeOff size={14} />
+          )}
+        </button>
+      </td>
     </tr>
   );
 }

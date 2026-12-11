@@ -1,14 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Settings2 } from 'lucide-react';
 import { RangeField } from '../../components/ui/rangeField/RangeField';
+import { DEFAULT_GRID_SETTINGS } from '../../stores/useGridSettingsStore.js';
 import styles from './SceneSettingsMenu.module.scss';
-
-const DEFAULT_SETTINGS = {
-  dx: 200,
-  dy: 500,
-  targetRadius: 0.35,
-  approachCourse: 270,
-};
 
 export function SceneSettingsMenu({
   settings,
@@ -84,7 +78,7 @@ export function SceneSettingsMenu({
           />
 
           <RangeField
-            label="Шаг по Z"
+            label="Шаг по горизонтали (X)"
             displayValue={`${settings.dx} м`}
             min={0.1}
             max={1000}
@@ -98,7 +92,7 @@ export function SceneSettingsMenu({
           />
 
           <RangeField
-            label="Шаг по Х"
+            label="Шаг по вертикали (Z)"
             displayValue={`${settings.dy} м`}
             min={0.1}
             max={1000}
@@ -114,9 +108,9 @@ export function SceneSettingsMenu({
           <RangeField
             label="Радиус мишени"
             displayValue={`${settings.targetRadius} м`}
-            min={0.05}
+            min={5}
             max={100}
-            step={0.05}
+            step={1}
             value={settings.targetRadius}
             onChange={(event) =>
               onChange({
@@ -125,11 +119,27 @@ export function SceneSettingsMenu({
             }
           />
 
-        
+          <RangeField
+            label="Размер точек"
+            displayValue={`${settings.shotRadius ?? DEFAULT_GRID_SETTINGS.shotRadius}`}
+            min={2}
+            max={20}
+            step={0.5}
+            value={
+              settings.shotRadius ??
+              DEFAULT_GRID_SETTINGS.shotRadius
+            }
+            onChange={(event) =>
+              onChange({
+                shotRadius: Number(event.target.value),
+              })
+            }
+          />
+
           <button
             type="button"
             className={styles.resetButton}
-            onClick={() => onChange(DEFAULT_SETTINGS)}
+            onClick={() => onChange(DEFAULT_GRID_SETTINGS)}
           >
             Сбросить
           </button>

@@ -4,8 +4,8 @@ export function TargetTableFooter({ shotCount }) {
   return (
     <tfoot className={styles.tableFooter}>
       <tr>
-        <td colSpan={5}>
-          Всего выстрелов: {shotCount}
+        <td colSpan={6}>
+          Всего выстрелов в группе: {shotCount}
         </td>
       </tr>
     </tfoot>

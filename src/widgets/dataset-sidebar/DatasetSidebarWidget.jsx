@@ -1,11 +1,11 @@
 import { CsvUploader } from '../../components/data/csvuploader/CsvUploader.jsx';
+import { DatasetInfoCard } from '../../components/data/datasetinfo/DatasetInfoCard.jsx';
 import { TargetList } from '../../components/data/targetlist/TargetList.jsx';
 import { Sidebar } from '../../components/layout/Sidebar.jsx';
 import styles from './DatasetSidebarWidget.module.scss';
 
 export function DatasetSidebarWidget({
   dataset,
-  parsedDataset,
   selectedTargetId,
   hoveredTargetId,
   error,
@@ -15,17 +15,19 @@ export function DatasetSidebarWidget({
   onSelectTarget,
   onHoverTarget,
   onLeaveTarget,
+  className,
 }) {
   return (
-    <Sidebar>
+    <Sidebar className={className}>
       <CsvUploader
-        dataset={parsedDataset}
         onLoadCsv={onLoadCsv}
         onLoadMock={onLoadMock}
         onDownloadTemplate={onDownloadTemplate}
       />
 
       {error && <p className={styles.error}>{error}</p>}
+
+      <DatasetInfoCard dataset={dataset} />
 
       {dataset && (
         <TargetList

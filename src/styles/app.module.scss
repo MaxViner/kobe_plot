@@ -1,32 +1,36 @@
-
 @use './variables' as *;
 @use './mixins' as *;
 
 .root {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  background: $color-bg;
+  height: 100dvh;
+  min-height: 100dvh;
   max-width: 100dvw;
-  overflow-x: hidden;
-  overflow-y: visible;
+  overflow: hidden;
+  background: $color-bg;
 }
 
 .main {
   display: flex;
+  flex: 1;
   flex-direction: row;
-  min-height: 0;
+  gap: 12px;
+  align-items: stretch;
+  min-width: 0;
   min-height: 0;
   padding: 12px;
-
 }
 
 .workspace {
-  flex:1;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   order: 1;
+  min-width: 0;
   min-height: 0;
-  max-width: 100dvw;
-
+  max-width: 100%;
+  overflow: auto;
 }
 
 .empty {
@@ -47,68 +51,32 @@
   color: $color-danger;
   font-size: 12px;
 }
+
 .sidebarOnMobile {
   order: -1;
 }
-@media (max-width: 1200px) {
-  .root {
-    min-height: 100dvh;
-    height: auto;
-    width: 100dvw;
-      
 
-  .sidebarOnMobile {
-  order:2;
-}
+@media (max-width: 1024px) {
+  .root {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
   }
 
   .main {
-    display: flex;
     flex-direction: column;
-    height: auto;
-    min-height: 0;
+    flex: 0 0 auto;
   }
 
   .workspace {
-    height: auto;
-    min-height: 0;
-    overflow: visible;
     order: 1;
-
+    width: 100%;
+    height: auto;
+    overflow: visible;
   }
+
   .sidebarOnMobile {
     order: 2;
     width: 100%;
-  }
-}
-
-
-@media (max-width: 480px) {
-  .main {
-    display: flex;
-    flex-direction: column;
-
-    height: auto;
-    min-height: 100vh;
-
-    overflow: visible;
-  }
-
-  .sidebarOnMobile {
-    position: relative;
-    width: 100%;
-    max-height: none;
-
-    overflow: visible;
-
-    z-index: auto;
-  }
-
-  .workspace {
-    position: static;
-
-    width: 100%;
-
-    overflow: visible;
   }
 }

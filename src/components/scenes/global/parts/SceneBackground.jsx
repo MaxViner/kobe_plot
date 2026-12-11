@@ -22,7 +22,23 @@ export function SceneBackground() {
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+
+        <radialGradient
+          id="scene-vignette"
+          cx="50%"
+          cy="50%"
+          r="72%"
+        >
+          <stop offset="0%" stopColor="#111827" />
+          <stop offset="100%" stopColor="#05070b" />
+        </radialGradient>
       </defs>
+
+      <rect
+        width="1000"
+        height="700"
+        fill="url(#scene-vignette)"
+      />
 
       <rect
         width="1000"

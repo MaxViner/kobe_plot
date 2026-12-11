@@ -102,8 +102,12 @@ const resolveMetadata = (headerMetadata, shots) => {
   }
 
   if (metadata.gridRows === null && shots.length > 0) {
-    metadata.gridRows =
-      Math.max(...shots.map((shot) => shot.targetRow)) + 1;
+    // targetRow хранит номер линии (240, 241, ...), а не
+    // индекс строки, поэтому количество строк — это число
+    // уникальных линий, а не максимальный номер + 1.
+    metadata.gridRows = new Set(
+      shots.map((shot) => shot.targetRow),
+    ).size;
   }
 
   if (metadata.targetRadiusM <= 0) {

@@ -15,7 +15,7 @@ export function useSceneModel(dataset, gridSettings) {
 
     const shotsByCell = new Map();
 
-    dataset?.targetsById.forEach((shots, targetId) => {
+    dataset?.targetsById.forEach((shots) => {
       const firstShot = shots[0];
 
       if (!firstShot) {

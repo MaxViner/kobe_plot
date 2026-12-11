@@ -1,45 +1,119 @@
+'use client';
+
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import {
+  ChartColumn,
+  EyeOff,
   Grid3x3,
   Radar,
-  ChartColumn,
   Settings2,
   X,
 } from 'lucide-react';
-import { SceneSettingsMenu } from '../scenesettingpanel/SceneSettingsMenu';
-import { ClusteringSettingsMenu } from '../clustering-settings-menu/ClusteringSettingsMenu';
-import { TargetNavigation } from '../../components/data/tst/parts/TargetNavigation';
+import { SceneSettingsMenu } from '../scenesettingpanel/SceneSettingsMenu.jsx';
+import { ClusteringSettingsMenu } from '../clustering-settings-menu/ClusteringSettingsMenu.jsx';
+import { TargetNavigation } from '../../components/data/tst/parts/TargetNavigation.jsx';
+import { useBallisticsDataset } from '../../features/dataset/useBallisticsDataset.js';
+import { useGridSettingsStore } from '../../stores/useGridSettingsStore.js';
+import { useClusteringSettingsStore } from '../../stores/useClusteringSettingsStore.js';
+import {
+  selectTotalExcludedCount,
+  useExcludedShotsStore,
+} from '../../stores/useExcludedShotsStore.js';
 import styles from './AppHeaderWidget.module.scss';
 
-const VIEW_MODES = [
+const getNavItems = (targetId) => [
   {
-    id: 'overview',
+    href: '/',
     label: 'Панорама',
     icon: <Grid3x3 size={16} />,
+    isActive: (pathname) => pathname === '/',
   },
   {
-    id: 'target',
+    href: targetId
+      ? `/target/${encodeURIComponent(targetId)}`
+      : '/target',
     label: 'Мишень',
     icon: <Radar size={16} />,
+    isActive: (pathname) =>
+      pathname.startsWith('/target'),
   },
   {
-    id: 'statistics',
+    href: '/statistics',
     label: 'Статистика',
     icon: <ChartColumn size={16} />,
+    isActive: (pathname) =>
+      pathname.startsWith('/statistics'),
   },
 ];
 
-export function AppHeaderWidget({
-  viewMode,
-  onViewModeChange,
-  gridSettings,
-  onGridSettingsChange,
-  clusteringSettings,
-  onClusteringSettingsChange,
-  targetNavigation,
-}) {
+const readTargetId = (pathname) => {
+  if (!pathname.startsWith('/target/')) {
+    return null;
+  }
+
+  const rawTargetId = pathname
+    .split('/')
+    .filter(Boolean)[1];
+
+  if (!rawTargetId) {
+    return null;
+  }
+
+  try {
+    return decodeURIComponent(rawTargetId);
+  } catch {
+    return rawTargetId;
+  }
+};
+
+export function AppHeaderWidget() {
+  const pathname = usePathname() ?? '/';
+  const router = useRouter();
+
   const [isMobileSettingsOpen, setIsMobileSettingsOpen] =
     useState(false);
+
+  const { dataset } = useBallisticsDataset();
+
+  const gridSettings = useGridSettingsStore();
+  const updateGridSettings = useGridSettingsStore(
+    (state) => state.updateGridSettings,
+  );
+
+  const clusteringSettings =
+    useClusteringSettingsStore();
+  const updateClusteringSettings =
+    useClusteringSettingsStore(
+      (state) => state.updateClusteringSettings,
+    );
+
+  const excludedCount = useExcludedShotsStore(
+    selectTotalExcludedCount,
+  );
+
+  const currentTargetId = readTargetId(pathname);
+
+  const targetIds = dataset?.targetIds ?? [];
+  const currentIndex = currentTargetId
+    ? targetIds.indexOf(currentTargetId)
+    : -1;
+
+  const previousTargetId =
+    currentIndex > 0
+      ? targetIds[currentIndex - 1]
+      : null;
+
+  const nextTargetId =
+    currentIndex >= 0 &&
+    currentIndex < targetIds.length - 1
+      ? targetIds[currentIndex + 1]
+      : null;
+
+  const navItems = getNavItems(
+    currentIndex >= 0 ? currentTargetId : null,
+  );
 
   useEffect(() => {
     if (!isMobileSettingsOpen) {
@@ -65,14 +139,24 @@ export function AppHeaderWidget({
     };
   }, [isMobileSettingsOpen]);
 
-  const isTargetMode = viewMode === 'target';
+  const isTargetMode = pathname.startsWith('/target');
+
+  const openTarget = (targetId) => {
+    if (!targetId) {
+      return;
+    }
+
+    router.push(
+      `/target/${encodeURIComponent(targetId)}`,
+    );
+  };
 
   return (
     <header className={styles.header}>
       <div className={styles.headerTop}>
         <div className={styles.branding}>
           <h1 className={styles.title}>
-            Класеризация точек на мишенном поле
+            Кластеризация точек на мишенном поле
           </h1>
 
           <p className={styles.subtitle}>
@@ -82,14 +166,24 @@ export function AppHeaderWidget({
         </div>
 
         <div className={styles.desktopActions}>
+          {excludedCount > 0 && (
+            <span
+              className={styles.excludedBadge}
+              title="Точек исключено из расчёта"
+            >
+              <EyeOff size={13} />
+              {excludedCount}
+            </span>
+          )}
+
           <SceneSettingsMenu
             settings={gridSettings}
-            onChange={onGridSettingsChange}
+            onChange={updateGridSettings}
           />
 
           <ClusteringSettingsMenu
             settings={clusteringSettings}
-            onChange={onClusteringSettingsChange}
+            onChange={updateClusteringSettings}
           />
         </div>
 
@@ -105,54 +199,48 @@ export function AppHeaderWidget({
         </button>
       </div>
 
-      {isTargetMode && targetNavigation && (
-        <div className={styles.mobileNavigation}>
-          <TargetNavigation
-            targetId={targetNavigation.targetId}
-            currentIndex={targetNavigation.currentIndex}
-            totalCount={targetNavigation.totalCount}
-            previousTargetId={
-              targetNavigation.previousTargetId
-            }
-            nextTargetId={
-              targetNavigation.nextTargetId
-            }
-            canGoPrevious={
-              targetNavigation.canGoPrevious
-            }
-            canGoNext={targetNavigation.canGoNext}
-            onBack={targetNavigation.onBack}
-            onSelectTarget={
-              targetNavigation.onSelectTarget
-            }
-          />
-        </div>
-      )}
+      {isTargetMode &&
+        currentTargetId &&
+        currentIndex >= 0 && (
+          <div className={styles.mobileNavigation}>
+            <TargetNavigation
+              targetId={currentTargetId}
+              currentIndex={currentIndex}
+              totalCount={targetIds.length}
+              previousTargetId={previousTargetId}
+              nextTargetId={nextTargetId}
+              canGoPrevious={Boolean(previousTargetId)}
+              canGoNext={Boolean(nextTargetId)}
+              onBack={() => router.push('/')}
+              onSelectTarget={openTarget}
+            />
+          </div>
+        )}
 
       <nav
         className={styles.switcher}
         aria-label="Переключение режима просмотра"
       >
-        {VIEW_MODES.map(
-          ({ id, label, icon }) => (
-            <button
-              key={id}
-              type="button"
+        {navItems.map(({ href, label, icon, isActive }) => {
+          const active = isActive(pathname);
+
+          return (
+            <Link
+              key={label}
+              href={href}
               className={[
                 styles.modeButton,
-                viewMode === id
-                  ? styles.modeButtonActive
-                  : '',
+                active ? styles.modeButtonActive : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
-              onClick={() => onViewModeChange(id)}
+              aria-current={active ? 'page' : undefined}
             >
               {icon}
               {label}
-            </button>
-          ),
-        )}
+            </Link>
+          );
+        })}
       </nav>
 
       {isMobileSettingsOpen && (
@@ -193,13 +281,13 @@ export function AppHeaderWidget({
             >
               <SceneSettingsMenu
                 settings={gridSettings}
-                onChange={onGridSettingsChange}
+                onChange={updateGridSettings}
               />
 
               <ClusteringSettingsMenu
                 settings={clusteringSettings}
                 onChange={
-                  onClusteringSettingsChange
+                  updateClusteringSettings
                 }
               />
             </div>

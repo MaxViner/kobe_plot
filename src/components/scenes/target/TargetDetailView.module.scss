@@ -119,6 +119,16 @@
   stroke-width: 3px;
 }
 
+.shot,
+.shotHitArea {
+  cursor: pointer;
+}
+
+.shotHitArea {
+  fill: transparent;
+  stroke: none;
+}
+
 .shot {
   stroke: #0b0f16;
   stroke-width: 0.8;
@@ -132,6 +142,19 @@
 .shotHovered {
   stroke: #e2e8f0;
   stroke-width: 1.5;
+}
+
+.shotNoise {
+  opacity: 0.7;
+  stroke: rgba(226, 232, 240, 0.45);
+}
+
+.shotExcluded {
+  opacity: 0.45;
+  stroke: #cbd5e1;
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  fill: #64748b;
 }
 
 .origin {
@@ -183,6 +206,36 @@
 .shotTooltipText {
   fill: #cbd5e1;
   font-size: 10px;
+}
+
+.shotTooltipWarning {
+  fill: #fbbf24;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.radarHint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 5;
+
+  margin: 0;
+  max-width: 60%;
+
+  color: $color-text-faint;
+  font-size: 10px;
+  line-height: 1.4;
+
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .radarHint {
+    position: static;
+    max-width: none;
+    margin: 6px 2px 0;
+  }
 }
 
 .metricsPanel {

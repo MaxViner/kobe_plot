@@ -2,11 +2,9 @@ import { Download, FileUp, FlaskConical } from 'lucide-react';
 import { Button } from '../../ui/button/Button.jsx';
 import { Card, CardHeader, CardTitle } from '../../ui/card/Card.jsx';
 import { FileDropzone } from '../../ui/filedropzone/FileDropzone.jsx';
-import { MetricRow } from '../../ui/metricrow/MetricRow.jsx';
 import styles from './CsvUploader.module.scss';
 
 export function CsvUploader({
-  dataset,
   onLoadCsv,
   onLoadMock,
   onDownloadTemplate,
@@ -18,6 +16,27 @@ export function CsvUploader({
           Источник данных
         </CardTitle>
 
+        <div className={styles.headerActions}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={onLoadMock}
+            title="Загрузить демонстрационный набор"
+          >
+            <FlaskConical size={14} />
+            Демо
+          </Button>
+
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={onDownloadTemplate}
+            title="Скачать CSV-шаблон"
+          >
+            <Download size={14} />
+            Шаблон
+          </Button>
+        </div>
       </CardHeader>
 
       <FileDropzone

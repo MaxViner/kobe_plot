@@ -3,7 +3,7 @@ import styles from '../TargetDetailView.module.scss';
 const RADIAL_STEPS = [0.5, 1];
 const AZIMUTH_STEP = 30;
 
-export function RadarGrid({ size, center, maxRadius }) {
+export function RadarGrid({ center, maxRadius }) {
   const azimuths = Array.from(
     { length: 360 / AZIMUTH_STEP },
     (_, index) => index * AZIMUTH_STEP,

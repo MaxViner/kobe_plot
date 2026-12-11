@@ -1,30 +1,22 @@
 import { TargetShotsTable } from '../../components/data/tst/TargetShotsTable.jsx';
 import { Sidebar } from '../../components/layout/Sidebar.jsx';
-import { useClusterResultsStore } from '../../stores/useClusterResultsStore.js';
 
 export function TargetInspectorSidebarWidget({
   targetId,
   shots,
   targetIds,
+  clusterResult = null,
+  clusterByShotId = new Map(),
+  excludedShotIds = [],
   hoveredShotId,
   onHoverShot,
   onLeaveShot,
+  onToggleShot,
+  onClearTarget,
   onSelectTarget,
   onBack,
   className,
 }) {
-  const clusterResult = useClusterResultsStore(
-    (state) =>
-      state.resultsByTargetId.get(targetId),
-  );
-
-  const clusterByShotId = useClusterResultsStore(
-    (state) =>
-      state.clusterByShotIdByTargetId.get(
-        targetId,
-      ) ?? new Map(),
-  );
-
   return (
     <Sidebar className={className}>
       <TargetShotsTable
@@ -33,9 +25,15 @@ export function TargetInspectorSidebarWidget({
         targetIds={targetIds}
         clusters={clusterResult?.clusters ?? []}
         clusterByShotId={clusterByShotId}
+        excludedShotIds={excludedShotIds}
+        includedShotCount={
+          clusterResult?.includedShotCount
+        }
         hoveredShotId={hoveredShotId}
         onHoverShot={onHoverShot}
         onLeaveShot={onLeaveShot}
+        onToggleShot={onToggleShot}
+        onClearTarget={onClearTarget}
         onSelectTarget={onSelectTarget}
         onBack={onBack}
       />

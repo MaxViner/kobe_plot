@@ -1,8 +1,5 @@
 import { calculateDistanceSquared } from '../pointUtils.js';
 import {
-  calculateCentroids,
-} from '../kmeansUtils.js';
-import {
   createClusterStatistics,
 } from '../statistics.js';
 
@@ -30,15 +27,32 @@ const calculateClusterDistance = (
   return count === 0 ? Infinity : sum / count;
 };
 
-const buildHierarchicalClusters = (points, clusterCount) => {
-  let clusters = points.map((_, pointIndex) => [pointIndex]);
+const buildHierarchicalClusters = (
+  points,
+  clusterCount,
+) => {
+  let clusters = points.map(
+    (_, pointIndex) => [pointIndex],
+  );
 
-  while (clusters.length > clusterCount) {
+  const safeClusterCount = Math.max(
+    1,
+    Math.min(
+      Math.floor(Number(clusterCount) || 1),
+      points.length,
+    ),
+  );
+
+  while (clusters.length > safeClusterCount) {
     let bestFirstIndex = 0;
     let bestSecondIndex = 1;
     let bestDistance = Infinity;
 
-    for (let firstIndex = 0; firstIndex < clusters.length; firstIndex += 1) {
+    for (
+      let firstIndex = 0;
+      firstIndex < clusters.length;
+      firstIndex += 1
+    ) {
       for (
         let secondIndex = firstIndex + 1;
         secondIndex < clusters.length;
@@ -58,20 +72,20 @@ const buildHierarchicalClusters = (points, clusterCount) => {
       }
     }
 
+    // Ссылки на объединяемые кластеры нужно взять до
+    // фильтрации: после splice индексы сдвигаются.
+    const mergedCluster = [
+      ...clusters[bestFirstIndex],
+      ...clusters[bestSecondIndex],
+    ];
+
     clusters = clusters.filter(
       (_, index) =>
         index !== bestFirstIndex &&
         index !== bestSecondIndex,
     );
 
-    clusters.push([
-      ...clusters.at(-1),
-    ]);
-
-    clusters[clusters.length - 1] = [
-      ...clusters[bestFirstIndex] ?? [],
-      ...clusters[bestSecondIndex] ?? [],
-    ];
+    clusters.push(mergedCluster);
   }
 
   return clusters;
@@ -91,13 +105,21 @@ const splitOversizedCluster = (
   );
 
   const subClusters = buildHierarchicalClusters(
-    memberIndexes.map((pointIndex) => points[pointIndex]),
+    memberIndexes.map(
+      (pointIndex) => points[pointIndex],
+    ),
     subClusterCount,
   );
 
-  return subClusters.map((subCluster) =>
-    subCluster.map(
-      (localIndex) => memberIndexes[localIndex],
+  // Иерархическое разбиение не гарантирует равные размеры,
+  // поэтому переполненные подкластеры делим рекурсивно.
+  return subClusters.flatMap((subCluster) =>
+    splitOversizedCluster(
+      subCluster.map(
+        (localIndex) => memberIndexes[localIndex],
+      ),
+      points,
+      maxClusterSize,
     ),
   );
 };

@@ -87,37 +87,143 @@ export const calculateCentroidShift = (
     0,
   );
 
-export const initializeCentroids = (points, clusterCount) => {
+// Детерминированный ГПСЧ: одинаковые точки всегда дают
+// одинаковые центроиды, поэтому статистика не «дрожит»
+// при каждом пересчёте.
+const createSeededRandom = (seed) => {
+  let state = seed >>> 0;
+
+  return () => {
+    state =
+      (Math.imul(state, 1664525) + 1013904223) >>>
+      0;
+
+    return state / 4294967296;
+  };
+};
+
+const hashPoints = (points) => {
+  let hash = 2166136261;
+
+  points.forEach((point) => {
+    hash ^= Math.round(point.x * 1000);
+    hash = Math.imul(hash, 16777619) >>> 0;
+
+    hash ^= Math.round(point.y * 1000);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  });
+
+  return hash >>> 0;
+};
+
+/**
+ * Детерминированная инициализация k-means++.
+ *
+ * Первый центроид — точка, ближайшая к среднему, остальные
+ * выбираются пропорционально квадрату расстояния до ближайшего
+ * уже выбранного центроида. Случайность берётся из ГПСЧ с
+ * фиксированным seed, поэтому результат воспроизводим.
+ */
+export const initializeCentroids = (
+  points,
+  clusterCount,
+) => {
   if (points.length === 0 || clusterCount <= 0) {
     return [];
   }
 
-  const uniqueCentroids = [];
-  const usedIndexes = new Set();
+  const count = Math.min(
+    Math.max(1, Math.floor(clusterCount)),
+    points.length,
+  );
 
-  while (
-    uniqueCentroids.length < clusterCount &&
-    usedIndexes.size < points.length
-  ) {
-    const pointIndex = Math.floor(
-      Math.random() * points.length,
-    );
+  const meanX =
+    points.reduce((sum, point) => sum + point.x, 0) /
+    points.length;
 
-    if (usedIndexes.has(pointIndex)) {
-      continue;
+  const meanY =
+    points.reduce((sum, point) => sum + point.y, 0) /
+    points.length;
+
+  let firstIndex = 0;
+  let firstDistance = Infinity;
+
+  points.forEach((point, pointIndex) => {
+    const distance =
+      (point.x - meanX) ** 2 +
+      (point.y - meanY) ** 2;
+
+    if (distance < firstDistance) {
+      firstDistance = distance;
+      firstIndex = pointIndex;
+    }
+  });
+
+  const centroids = [{ ...points[firstIndex] }];
+
+  const closestDistanceSquared = new Array(
+    points.length,
+  ).fill(Infinity);
+
+  while (centroids.length < count) {
+    let totalDistance = 0;
+
+    points.forEach((point, pointIndex) => {
+      centroids.forEach((centroid) => {
+        closestDistanceSquared[pointIndex] =
+          Math.min(
+            closestDistanceSquared[pointIndex],
+            calculateDistanceSquared(point, centroid),
+          );
+      });
+
+      totalDistance +=
+        closestDistanceSquared[pointIndex];
+    });
+
+    let nextIndex = -1;
+
+    if (totalDistance > 0) {
+      const random = createSeededRandom(
+        hashPoints(points) + centroids.length,
+      );
+
+      let threshold = random() * totalDistance;
+
+      for (
+        let pointIndex = 0;
+        pointIndex < points.length;
+        pointIndex += 1
+      ) {
+        threshold -=
+          closestDistanceSquared[pointIndex];
+
+        if (threshold <= 0) {
+          nextIndex = pointIndex;
+          break;
+        }
+      }
     }
 
-    usedIndexes.add(pointIndex);
-    uniqueCentroids.push({ ...points[pointIndex] });
+    if (nextIndex === -1) {
+      nextIndex = points.findIndex(
+        (_, pointIndex) =>
+          !centroids.some(
+            (centroid) =>
+              centroid.x === points[pointIndex].x &&
+              centroid.y === points[pointIndex].y,
+          ),
+      );
+    }
+
+    if (nextIndex === -1) {
+      nextIndex = centroids.length % points.length;
+    }
+
+    centroids.push({ ...points[nextIndex] });
   }
 
-  while (uniqueCentroids.length < clusterCount) {
-    uniqueCentroids.push({
-      ...points[uniqueCentroids.length % points.length],
-    });
-  }
-
-  return uniqueCentroids;
+  return centroids;
 };
 
 export const calculateInertia = (

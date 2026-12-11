@@ -4,6 +4,8 @@ import styles from '../GlobalSceneView.module.scss';
 export function TargetMarker({
   target,
   targetRadius,
+  shotRadius = 6,
+  clusterByShotId,
   isSelected,
   isHovered,
   onSelect,
@@ -90,6 +92,8 @@ export function TargetMarker({
         target={target}
         shots={target.shots}
         radius={radius}
+        shotRadius={shotRadius}
+        clusterByShotId={clusterByShotId}
         highlighted={isHighlighted}
       />
 

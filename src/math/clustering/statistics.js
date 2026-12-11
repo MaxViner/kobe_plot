@@ -1,7 +1,9 @@
 import { calculateMean } from './pointUtils.js';
 
+// Выборочное СКО (n − 1) — то же, что используется для
+// общей статистики мишени, чтобы значения не расходились.
 const calculateStdDeviation = (values, mean) => {
-  if (values.length === 0) {
+  if (values.length < 2) {
     return 0;
   }
 
@@ -15,7 +17,7 @@ const calculateStdDeviation = (values, mean) => {
   );
 
   return Math.sqrt(
-    squaredDiffSum / values.length,
+    squaredDiffSum / (values.length - 1),
   );
 };
 
@@ -86,6 +88,8 @@ export const createClusterStatistics = (
     const meanZ = calculateMean(zValues);
 
     return {
+      clusterId: clusterIndex,
+      clusterIndex,
       centroid,
       memberCount: members.length,
 

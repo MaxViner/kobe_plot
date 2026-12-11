@@ -1,29 +1,9 @@
 import { create } from 'zustand';
 
 export const useUiStore = create((set) => ({
-  viewMode: 'overview',
-  selectedTargetId: null,
   hoveredShotId: null,
   hoveredTargetId: null,
   clusterCountsByTargetId: {},
-
-  setViewMode: (viewMode) =>
-    set({ viewMode }),
-
-  selectTarget: (targetId) =>
-    set({
-      selectedTargetId: targetId,
-      viewMode: 'target',
-    }),
-
-  selectStatisticsTarget: (targetId) =>
-    set({ selectedTargetId: targetId }),
-
-  backToTargetList: () =>
-    set({
-      viewMode: 'overview',
-      selectedTargetId: null,
-    }),
 
   setHoveredShotId: (hoveredShotId) =>
     set({ hoveredShotId }),
@@ -39,10 +19,10 @@ export const useUiStore = create((set) => ({
       },
     })),
 
-  resetDatasetSelection: () =>
+  resetDatasetState: () =>
     set({
-      selectedTargetId: null,
-      viewMode: 'overview',
+      hoveredShotId: null,
+      hoveredTargetId: null,
       clusterCountsByTargetId: {},
     }),
 }));

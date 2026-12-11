@@ -4,30 +4,30 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "colorjs.io": "^0.7.1",
     "d3": "^7.9.0",
     "lucide-react": "^1.61.0",
+    "next": "^16.5.1",
     "papaparse": "^5.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sass": "^1.108.2",
     "zustand": "^5.0.16"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
     "eslint": "^10.13.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
-    "globals": "^17.13.0",
-    "sass-embedded": "^1.106.1",
-    "vite": "^8.3.5"
+    "globals": "^17.13.0"
   }
 }

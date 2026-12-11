@@ -1,7 +1,8 @@
 import styles from '../TargetDetailView.module.scss';
 
-const TOOLTIP_WIDTH = 190;
+const TOOLTIP_WIDTH = 220;
 const TOOLTIP_HEIGHT = 92;
+const TOOLTIP_EXCLUDED_HEIGHT = 110;
 const TOOLTIP_OFFSET = 14;
 
 const formatNumber = (value, digits = 3) =>
@@ -16,8 +17,13 @@ export function HoveredShotLayer({
   point,
   center,
   isVisible,
+  isExcluded = false,
   viewBoxSize = 640,
 }) {
+  const tooltipHeight = isExcluded
+    ? TOOLTIP_EXCLUDED_HEIGHT
+    : TOOLTIP_HEIGHT;
+
   const safePoint = {
     x: Number.isFinite(point?.x) ? point.x : center,
     y: Number.isFinite(point?.y) ? point.y : center,
@@ -29,7 +35,7 @@ export function HoveredShotLayer({
   const lateral = shot?.zLocal;
 
   const flipLeft = safePoint.x + TOOLTIP_OFFSET + TOOLTIP_WIDTH > viewBoxSize;
-  const flipDown = safePoint.y - TOOLTIP_OFFSET - TOOLTIP_HEIGHT < 0;
+  const flipDown = safePoint.y - TOOLTIP_OFFSET - tooltipHeight < 0;
 
   const tooltipX = flipLeft
     ? safePoint.x - TOOLTIP_OFFSET - TOOLTIP_WIDTH
@@ -37,7 +43,7 @@ export function HoveredShotLayer({
 
   const tooltipY = flipDown
     ? safePoint.y + TOOLTIP_OFFSET
-    : safePoint.y - TOOLTIP_OFFSET - TOOLTIP_HEIGHT;
+    : safePoint.y - TOOLTIP_OFFSET - tooltipHeight;
 
   return (
     <g
@@ -71,7 +77,7 @@ export function HoveredShotLayer({
           x={0}
           y={0}
           width={TOOLTIP_WIDTH}
-          height={TOOLTIP_HEIGHT}
+          height={tooltipHeight}
           rx={8}
           className={styles.shotTooltipBackground}
         />
@@ -107,6 +113,16 @@ export function HoveredShotLayer({
         >
           X: {formatNumber(height)} м · Z: {formatNumber(lateral)} м
         </text>
+
+        {isExcluded && (
+          <text
+            x={12}
+            y={98}
+            className={styles.shotTooltipWarning}
+          >
+            Исключена · клик по точке — вернуть
+          </text>
+        )}
       </g>
     </g>
   );
